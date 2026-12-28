@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clock Application</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .fullscreen-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .clocks-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .clock-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #00d4ff;
+            text-align: center;
+        }
+
+        /* Digital Clock */
+        .digital-clock {
+            text-align: center;
+        }
+
+        .time-display {
+            font-size: 4rem;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf, #00d4ff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 3s ease infinite;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+        }
+
+        .date-display {
+            font-size: 1.5rem;
+            margin-top: 10px;
+            color: #e0e0e0;
+        }
+
+        .seconds-display {
+            font-size: 2rem;
+            color: #7b2cbf;
+            margin-top: 5px;
+        }
+
+        /* Analog Clock */
+        .analog-clock {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .clock-face {
+            width: 280px;
+            height: 280px;
+            border: 8px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            position: relative;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.3), inset 0 0 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .clock-center {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #00d4ff;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.8);
+        }
+
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 4px;
+            transition: transform 0.1s cubic-bezier(0.4, 2.08, 0.55, 0.44);
+        }
+
+        .hour-hand {
+            width: 8px;
+            height: 70px;
+            background: linear-gradient(to top, #00d4ff, #7b2cbf);
+            margin-left: -4px;
+            z-index: 3;
+        }
+
+        .minute-hand {
+            width: 6px;
+            height: 100px;
+            background: linear-gradient(to top, #7b2cbf, #00d4ff);
+            margin-left: -3px;
+            z-index: 2;
+        }
+
+        .second-hand {
+            width: 2px;
+            height: 110px;
+            background: #ff6b6b;
+            margin-left: -1px;
+            z-index: 4;
+        }
+
+        .clock-number {
+            position: absolute;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        /* World Clock */
+        .world-clock-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .world-clock-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.3s ease;
+        }
+
+        .world-clock-item:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .world-clock-city {
+            font-size: 1.2rem;
+            color: #00d4ff;
+        }
+
+        .world-clock-time {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        /* Alarm */
+        .alarm-container {
+            text-align: center;
+        }
+
+        .alarm-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .alarm-input {
+            padding: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        .alarm-input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .btn-danger {
+            background: linear-gradient(90deg, #ff6b6b, #ee5a5a);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+
+        .alarm-list {
+            display: grid;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .alarm-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .alarm-time {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .alarm-toggle {
+            width: 50px;
+            height: 26px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 13px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .alarm-toggle.active {
+            background: #00d4ff;
+        }
+
+        .alarm-toggle::after {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s ease;
+        }
+
+        .alarm-toggle.active::after {
+            transform: translateX(24px);
+        }
+
+        /* Timer */
+        .timer-display {
+            font-size: 4rem;
+            font-weight: bold;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            margin: 20px 0;
+            color: #00d4ff;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .timer-inputs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .timer-input {
+            width: 80px;
+            padding: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        .timer-input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        .timer-label {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* Stopwatch */
+        .stopwatch-display {
+            font-size: 4rem;
+            font-weight: bold;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            margin: 20px 0;
+            color: #7b2cbf;
+            text-shadow: 0 0 30px rgba(123, 44, 191, 0.5);
+        }
+
+        .stopwatch-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .stopwatch-laps {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .lap-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes gradientShift {
+            0%, 100% {
+                background-position: 0% center;
+            }
+            50% {
+                background-position: 100% center;
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .alarm-ringing {
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .clocks-container {
+                grid-template-columns: 1fr;
+            }
+
+            .time-display,
+            .timer-display,
+            .stopwatch-display {
+                font-size: 2.5rem;
+            }
+
+            .clock-face {
+                width: 220px;
+                height: 220px;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* Fullscreen styles */
+        body.fullscreen {
+            overflow: hidden;
+        }
+
+        body.fullscreen .container {
+            max-width: 100%;
+            padding: 10px;
+        }
+
+        body.fullscreen .clocks-container {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        @media (max-width: 1200px) {
+            body.fullscreen .clocks-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="fullscreen-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+
+    <div class="container">
+        <header>
+            <h1>⏰ Clock Application</h1>
+        </header>
+
+        <div class="clocks-container">
+            <!-- Digital Clock -->
+            <div class="clock-section">
+                <h2 class="section-title">Digital Clock</h2>
+                <div class="digital-clock">
+                    <div class="time-display" id="digitalTime">00:00:00</div>
+                    <div class="seconds-display" id="digitalSeconds">00</div>
+                    <div class="date-display" id="dateDisplay">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Analog Clock -->
+            <div class="clock-section">
+                <h2 class="section-title">Analog Clock</h2>
+                <div class="analog-clock">
+                    <div class="clock-face" id="analogClock">
+                        <div class="clock-center"></div>
+                        <div class="hand hour-hand" id="hourHand"></div>
+                        <div class="hand minute-hand" id="minuteHand"></div>
+                        <div class="hand second-hand" id="secondHand"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- World Clock -->
+            <div class="clock-section">
+                <h2 class="section-title">World Clock</h2>
+                <div class="world-clock-list" id="worldClockList">
+                </div>
+            </div>
+
+            <!-- Alarm -->
+            <div class="clock-section">
+                <h2 class="section-title">Alarm</h2>
+                <div class="alarm-container">
+                    <div class="alarm-input-group">
+                        <input type="time" class="alarm-input" id="alarmTime" />
+                        <button class="btn btn-primary" onclick="addAlarm()">Set Alarm</button>
+                    </div>
+                    <div class="alarm-list" id="alarmList">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timer -->
+            <div class="clock-section">
+                <h2 class="section-title">Timer</h2>
+                <div class="timer-container">
+                    <div class="timer-inputs" id="timerInputs">
+                        <div>
+                            <input type="number" class="timer-input" id="timerHours" min="0" max="23" value="0" placeholder="00" />
+                            <div class="timer-label">Hours</div>
+                        </div>
+                        <div>
+                            <input type="number" class="timer-input" id="timerMinutes" min="0" max="59" value="5" placeholder="00" />
+                            <div class="timer-label">Minutes</div>
+                        </div>
+                        <div>
+                            <input type="number" class="timer-input" id="timerSeconds" min="0" max="59" value="0" placeholder="00" />
+                            <div class="timer-label">Seconds</div>
+                        </div>
+                    </div>
+                    <div class="timer-display" id="timerDisplay">00:05:00</div>
+                    <div class="timer-controls">
+                        <button class="btn btn-primary" onclick="startTimer()">Start</button>
+                        <button class="btn btn-danger" onclick="stopTimer()">Stop</button>
+                        <button class="btn btn-primary" onclick="resetTimer()">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stopwatch -->
+            <div class="clock-section">
+                <h2 class="section-title">Stopwatch</h2>
+                <div class="stopwatch-container">
+                    <div class="stopwatch-display" id="stopwatchDisplay">00:00:00.00</div>
+                    <div class="stopwatch-controls">
+                        <button class="btn btn-primary" onclick="startStopwatch()">Start</button>
+                        <button class="btn btn-danger" onclick="stopStopwatch()">Stop</button>
+                        <button class="btn btn-primary" onclick="lapStopwatch()">Lap</button>
+                        <button class="btn btn-primary" onclick="resetStopwatch()">Reset</button>
+                    </div>
+                    <div class="stopwatch-laps" id="stopwatchLaps">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Digital Clock
+        function updateDigitalClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            
+            document.getElementById('digitalTime').textContent = `${hours}:${minutes}`;
+            document.getElementById('digitalSeconds').textContent = seconds;
+            
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('dateDisplay').textContent = now.toLocaleDateString('en-US', options);
+        }
+
+        // Analog Clock
+        function updateAnalogClock() {
+            const now = new Date();
+            const hours = now.getHours() % 12;
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+
+            const hourDeg = (hours * 30) + (minutes * 0.5);
+            const minuteDeg = (minutes * 6) + (seconds * 0.1);
+            const secondDeg = seconds * 6;
+
+            document.getElementById('hourHand').style.transform = `rotate(${hourDeg}deg)`;
+            document.getElementById('minuteHand').style.transform = `rotate(${minuteDeg}deg)`;
+            document.getElementById('secondHand').style.transform = `rotate(${secondDeg}deg)`;
+        }
+
+        // Create clock numbers
+        function createClockNumbers() {
+            const clockFace = document.getElementById('analogClock');
+            for (let i = 1; i <= 12; i++) {
+                const number = document.createElement('div');
+                number.className = 'clock-number';
+                number.textContent = i;
+                
+                const angle = (i * 30 - 90) * (Math.PI / 180);
+                const radius = 110;
+                const x = Math.cos(angle) * radius + 140;
+                const y = Math.sin(angle) * radius + 140;
+                
+                number.style.left = `${x}px`;
+                number.style.top = `${y}px`;
+                number.style.transform = 'translate(-50%, -50%)';
+                
+                clockFace.appendChild(number);
+            }
+        }
+
+        // World Clock
+        const worldClocks = [
+            { city: 'New York', timezone: 'America/New_York' },
+            { city: 'London', timezone: 'Europe/London' },
+            { city: 'Tokyo', timezone: 'Asia/Tokyo' },
+            { city: 'Sydney', timezone: 'Australia/Sydney' },
+            { city: 'Dubai', timezone: 'Asia/Dubai' }
+        ];
+
+        function updateWorldClocks() {
+            const container = document.getElementById('worldClockList');
+            container.innerHTML = '';
+            
+            worldClocks.forEach(clock => {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('en-US', {
+                    timeZone: clock.timezone,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+                
+                const item = document.createElement('div');
+                item.className = 'world-clock-item';
+                item.innerHTML = `
+                    <span class="world-clock-city">${clock.city}</span>
+                    <span class="world-clock-time">${timeString}</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // Alarm
+        let alarms = [];
+
+        function addAlarm() {
+            const timeInput = document.getElementById('alarmTime');
+            const time = timeInput.value;
+            
+            if (!time) {
+                alert('Please select a time for the alarm');
+                return;
+            }
+            
+            const alarm = {
+                id: Date.now(),
+                time: time,
+                active: true
+            };
+            
+            alarms.push(alarm);
+            renderAlarms();
+            timeInput.value = '';
+        }
+
+        function toggleAlarm(id) {
+            const alarm = alarms.find(a => a.id === id);
+            if (alarm) {
+                alarm.active = !alarm.active;
+                renderAlarms();
+            }
+        }
+
+        function deleteAlarm(id) {
+            alarms = alarms.filter(a => a.id !== id);
+            renderAlarms();
+        }
+
+        function renderAlarms() {
+            const container = document.getElementById('alarmList');
+            container.innerHTML = '';
+            
+            alarms.forEach(alarm => {
+                const item = document.createElement('div');
+                item.className = 'alarm-item';
+                item.innerHTML = `
+                    <span class="alarm-time">${alarm.time}</span>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <div class="alarm-toggle ${alarm.active ? 'active' : ''}" onclick="toggleAlarm(${alarm.id})"></div>
+                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 0.8rem;" onclick="deleteAlarm(${alarm.id})">Delete</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function checkAlarms() {
+            const now = new Date();
+            const currentTime = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+            
+            alarms.forEach(alarm => {
+                if (alarm.active && alarm.time === currentTime && now.getSeconds() === 0) {
+                    triggerAlarm();
+                }
+            });
+        }
+
+        function triggerAlarm() {
+            alert('Alarm! ⏰');
+            document.body.classList.add('alarm-ringing');
+            setTimeout(() => {
+                document.body.classList.remove('alarm-ringing');
+            }, 5000);
+        }
+
+        // Timer
+        let timerInterval = null;
+        let timerRemaining = 5 * 60;
+
+        function updateTimerDisplay() {
+            const hours = Math.floor(timerRemaining / 3600);
+            const minutes = Math.floor((timerRemaining % 3600) / 60);
+            const seconds = timerRemaining % 60;
+            
+            document.getElementById('timerDisplay').textContent = 
+                `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        function startTimer() {
+            if (timerInterval) return;
+            
+            const hours = parseInt(document.getElementById('timerHours').value) || 0;
+            const minutes = parseInt(document.getElementById('timerMinutes').value) || 0;
+            const seconds = parseInt(document.getElementById('timerSeconds').value) || 0;
+            
+            timerRemaining = hours * 3600 + minutes * 60 + seconds;
+            updateTimerDisplay();
+            
+            document.getElementById('timerInputs').style.display = 'none';
+            
+            timerInterval = setInterval(() => {
+                if (timerRemaining > 0) {
+                    timerRemaining--;
+                    updateTimerDisplay();
+                } else {
+                    stopTimer();
+                    alert('Timer finished! ⏰');
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function resetTimer() {
+            stopTimer();
+            timerRemaining = 5 * 60;
+            updateTimerDisplay();
+            document.getElementById('timerInputs').style.display = 'flex';
+        }
+
+        // Stopwatch
+        let stopwatchInterval = null;
+        let stopwatchTime = 0;
+        let stopwatchLaps = [];
+
+        function updateStopwatchDisplay() {
+            const hours = Math.floor(stopwatchTime / 3600);
+            const minutes = Math.floor((stopwatchTime % 3600) / 60);
+            const seconds = stopwatchTime % 60;
+            const centiseconds = Math.floor((stopwatchTime % 1) * 100);
+            
+            document.getElementById('stopwatchDisplay').textContent = 
+                `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(centiseconds).padStart(2, '0')}`;
+        }
+
+        function startStopwatch() {
+            if (stopwatchInterval) return;
+            
+            const startTime = Date.now() - (stopwatchTime * 1000);
+            
+            stopwatchInterval = setInterval(() => {
+                stopwatchTime = (Date.now() - startTime) / 1000;
+                updateStopwatchDisplay();
+            }, 10);
+        }
+
+        function stopStopwatch() {
+            if (stopwatchInterval) {
+                clearInterval(stopwatchInterval);
+                stopwatchInterval = null;
+            }
+        }
+
+        function lapStopwatch() {
+            if (stopwatchTime > 0) {
+                const lapTime = stopwatchTime;
+                const lapNumber = stopwatchLaps.length + 1;
+                stopwatchLaps.push(lapTime);
+                
+                const hours = Math.floor(lapTime / 3600);
+                const minutes = Math.floor((lapTime % 3600) / 60);
+                const seconds = lapTime % 60;
+                const centiseconds = Math.floor((lapTime % 1) * 100);
+                
+                const item = document.createElement('div');
+                item.className = 'lap-item';
+                item.innerHTML = `
+                    <span>Lap ${lapNumber}</span>
+                    <span>${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(centiseconds).padStart(2, '0')}</span>
+                `;
+                document.getElementById('stopwatchLaps').appendChild(item);
+            }
+        }
+
+        function resetStopwatch() {
+            stopStopwatch();
+            stopwatchTime = 0;
+            stopwatchLaps = [];
+            updateStopwatchDisplay();
+            document.getElementById('stopwatchLaps').innerHTML = '';
+        }
+
+        // Fullscreen
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Initialize
+        createClockNumbers();
+        setInterval(updateDigitalClock, 1000);
+        setInterval(updateAnalogClock, 1000);
+        setInterval(updateWorldClocks, 1000);
+        setInterval(checkAlarms, 1000);
+        updateDigitalClock();
+        updateAnalogClock();
+        updateWorldClocks();
+        updateTimerDisplay();
+        updateStopwatchDisplay();
+    </script>
+</body>
+</html>
